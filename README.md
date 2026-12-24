@@ -1,5 +1,7 @@
 # Cavendish Notes
 
+# I have NOT finished uploading all the files yet so it will not work.
+
 Cavendish Notes is a local-first desktop math notebook built with Tauri, React, TypeScript, and Tailwind CSS.
 
 ## What it does
