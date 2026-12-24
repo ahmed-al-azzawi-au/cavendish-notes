@@ -1,0 +1,113 @@
+Out-of-scope changes (logged per strict scope rule):
+
+1. src/test/setup.ts
+
+Full contents of the old file:
+```
+import "@testing-library/jest-dom/vitest";
+import { afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+
+// Ensure DOM is clean between tests.
+afterEach(() => cleanup());
+
+// ProseMirror uses these DOM geometry APIs which jsdom doesn't fully implement.
+const rect = () => ({ x: 0, y: 0, top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0, toJSON() { return this; } });
+const rectList = () => {
+  const r = rect() as any;
+  r.length = 1;
+  r.item = () => r;
+  r[0] = r;
+  return [r];
+};
+
+Object.defineProperty(Element.prototype, "getClientRects", {
+  configurable: true,
+  value: function () { return rectList(); },
+});
+Object.defineProperty(Element.prototype, "getBoundingClientRect", {
+  configurable: true,
+  value: function () { return rect(); },
+});
+Object.defineProperty(Range.prototype, "getClientRects", {
+  configurable: true,
+  value: function () { return rectList(); },
+});
+Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+  configurable: true,
+  value: function () { return rect(); },
+});
+Object.defineProperty(Element.prototype, "scrollIntoView", {
+  configurable: true,
+  value: function () { /* noop for jsdom */ },
+});
+// Some ProseMirror paths read coords from text nodes.
+if (typeof (Text as any).prototype.getClientRects !== "function") {
+  Object.defineProperty((Text as any).prototype, "getClientRects", { configurable: true, value: () => rectList() });
+}
+```
+
+Full contents of the new file:
+```
+import "@testing-library/jest-dom/vitest";
+import { afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+
+// Ensure DOM is clean between tests.
+afterEach(() => cleanup());
+
+// ProseMirror uses these DOM geometry APIs which jsdom doesn't fully implement.
+const rect = () => ({ x: 0, y: 0, top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0, toJSON() { return this; } });
+const rectList = () => {
+  const r = rect() as any;
+  r.length = 1;
+  r.item = () => r;
+  r[0] = r;
+  return [r];
+};
+
+Object.defineProperty(Element.prototype, "getClientRects", {
+  configurable: true,
+  value: function () { return rectList(); },
+});
+Object.defineProperty(Element.prototype, "getBoundingClientRect", {
+  configurable: true,
+  value: function () { return rect(); },
+});
+Object.defineProperty(Range.prototype, "getClientRects", {
+  configurable: true,
+  value: function () { return rectList(); },
+});
+Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+  configurable: true,
+  value: function () { return rect(); },
+});
+Object.defineProperty(Element.prototype, "scrollIntoView", {
+  configurable: true,
+  value: function () { /* noop for jsdom */ },
+});
+// Plotly probes canvas support on import; stub getContext to avoid jsdom's
+// "Not implemented" console noise during unit tests.
+Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+  configurable: true,
+  value: () => null,
+});
+// jsdom does not implement Selection.modify, which ProseMirror calls when
+// syncing DOM selection for certain node selections.
+if (typeof Selection.prototype.modify !== "function") {
+  Object.defineProperty(Selection.prototype, "modify", { configurable: true, value: () => {} });
+}
+// ProseMirror's mousedown handler calls document.elementFromPoint.
+if (typeof Document.prototype.elementFromPoint !== "function") {
+  Object.defineProperty(Document.prototype, "elementFromPoint", {
+    configurable: true,
+    value: () => null,
+  });
+}
+// Some ProseMirror paths read coords from text nodes.
+if (typeof (Text as any).prototype.getClientRects !== "function") {
+  Object.defineProperty((Text as any).prototype, "getClientRects", { configurable: true, value: () => rectList() });
+}
+```
+
+Clear reasoning: The required test coverage for the in-scope editor changes (nested list Tab indentation, `\ma` + Tab autocomplete, external ruler drag) exercises ProseMirror inside jsdom. jsdom lacks `Selection.modify` and `Document.elementFromPoint`, which ProseMirror calls synchronously during selection sync and mousedown, producing unhandled exceptions that corrupted subsequent tests. Adding these minimal no-op shims to the shared test setup is required for the frontend test suite to verify the in-scope features; no application behavior is changed.

@@ -1,0 +1,58 @@
+## Pre-Flight Inspection
+1. Inspect the current repository layout, `git status`, and recent `git diff` on disk. Do **not** rely on prior chat memory for file paths or file contents.
+2. Read `SPEC.md` in full and follow it strictly before making any changes.
+3. Always read a file in full before editing it so you can accurately capture its previous contents if you need to log an out-of-scope change to `record.txt`.
+
+### Skills to Use
+Use the available skills in `.opencode/skills/`:
+- `taste-skill`: crisp, intentional Swiss-style UI craft and typography.
+- `latex-document-skill`: reference for clean math formatting ergonomics (strictly honor `SPEC.md`: **no** Overleaf-style LaTeX editing and **no** external LaTeX packages).
+- `tauri-react-verification`: write/update tests, run them, and verify both the frontend and Rust/Tauri builds before finishing.
+
+### Core Constraints (Do Not Regress)
+1. **Autosave** is mandatory (non-optional).
+2. **Layout separation:** Left sidebar = file/folder navigation only. Top bar = settings/controls only.
+3. **Color palette:** Editor canvas = pure white background with black text. Surrounding UI = light Swiss Style using *Banana Cream*, *Banana*, *Banana Stalk Brown*, and *Rotten Banana Black*.
+4. **`\math-container`** triggers WYSIWYG math with autocomplete and supportive tools.
+5. **Insert Plot** plots a function on an x-y plane with automatic parameter sliders.
+6. Keep implementations simple, prefer native features, comment your code, and finish everything completely with no stubs, TODOs, or leftover limitations.
+
+---
+
+### Required Changes & Bug Fixes
+
+#### 1. Plot Tool (`Plotly` Migration, Input UX, & Relationships)
+- **Cursor & selection visibility in "Edit Function":** Although the function input supports LaTeX, the text cursor/caret is invisible and highlighting text shows no visual selection. Fix both so the caret and selection highlight render clearly.
+- **True pan, zoom, and drag (migrate to Plotly):** Currently, panning/zooming only scales the X and Y axis lines without actually zooming the plotted curve. Replace the plotting engine with **Plotly** so plots are generated from the function and pan, zoom, and drag rescale the data, grid, and axes together accurately.
+- **Support general relationships (not just $y = f(x)$):** Extend the parser/plotter to handle general equations and implicit relationships (e.g., $x^2 + y^2 = r^2$, $x = y^2$, or relationships using other variable names), not solely explicit functions of $x$.
+
+#### 2. Editor & Formatting
+- **External indentation ruler:** The ruler is currently implemented incorrectly. Move it **outside** the document canvas and make it functional for controlling indentation, similar to Google Docs or Microsoft Word.
+- **Nested list numbering:** Pressing `Tab` to indent a list item currently resets it to `1.` instead of nesting (e.g., `1. Hello`, `2. World` → indenting `2.` should produce `1.1.`). Fix list nesting so sub-items inherit their parent prefix properly.
+- **Title colour:** Remove the separate title-colour button. Instead, selecting/highlighting the title and clicking the standard text colour control must change the title's colour.
+
+#### 3. Math Container
+- **Autocomplete trigger & `Tab` completion:** Typing `\ma` (and similar partial commands) must open the autocomplete menu. Pressing `Tab` must apply the highlighted autocomplete suggestion.
+- **Automatic `\text{}` rendering:** Typing `"text"` inside a math container currently does nothing. It must automatically render as LaTeX text (`\text{}`).
+
+#### 4. File Management Tooling
+- **Rename:** Currently does not allow renaming a file. Fix the rename flow end-to-end.
+- **New File:** Currently does nothing. Fix it so it reliably creates and opens/lists a new file.
+- **Delete:** Currently deletes the file immediately without waiting for the confirmation dialog. Wait for the user's explicit Confirm action before deleting (Cancel must abort).
+
+#### 5. Branding
+- Rename the app to **Cavendish Notes** (update UI title, window title, and app metadata/config as appropriate).
+
+---
+
+### Strict Scope Rule
+Do **not** modify anything outside the items listed above. If you must touch or refactor a file outside this scope, log it in `record.txt` using this exact format for each change:
+1. Full contents of the old file
+2. Full contents of the new file
+3. Clear reasoning for why the change was required
+
+---
+
+### Verification Before Finishing
+- Manually trace or test each item in Sections 1–5 (Plot cursor/selection, Plotly pan/zoom, relationship parsing, external ruler, nested `1.1.` numbering, `\ma` + `Tab` autocomplete, `\text{}` rendering, title highlight colour, Rename/New/Delete with confirmation, and "Cavendish Notes" branding).
+- Run the relevant frontend and Rust/Tauri verification checks per `tauri-react-verification` and report the exact results.
